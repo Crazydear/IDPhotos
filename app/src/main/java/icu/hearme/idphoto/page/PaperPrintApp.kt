@@ -35,11 +35,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import icu.hearme.idphoto.R
 import icu.hearme.idphoto.adapter.BitmapPrinter.printDocument
+import icu.hearme.idphoto.utils.imposeBitmapsSideBySide
 import icu.hearme.idphoto.utils.prepareImagesForPrinting
+import icu.hearme.idphoto.utils.preparePdfForPrinting
 import icu.hearme.idphoto.view.LoadingIndicator
 import icu.hearme.idphoto.view.SelectedImageGrid
 import icu.hearme.idphoto.view.EmptyState
-import icu.hearme.paperprinthelper.view.PrintPreviewScreen
+import icu.hearme.idphoto.view.PrintPreviewScreen
 import kotlinx.coroutines.launch
 import kotlin.collections.isNotEmpty
 
@@ -48,15 +50,27 @@ import kotlin.collections.isNotEmpty
 fun PaperPrintApp(initialUris: List<Uri> = emptyList()) {
     val context = LocalContext.current
     var selectedUris by remember { mutableStateOf<List<Uri>>(initialUris) }
+    var selectedPdfUri by remember { mutableStateOf<Uri?>(null) }
     var isProcessing by remember { mutableStateOf(false) }
     var printPreview by remember { mutableStateOf<List<Bitmap>?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 12),
-        onResult = { uris -> selectedUris = uris }
+        onResult = { uris ->
+            selectedUris = uris
+            selectedPdfUri = null
+        }
     )
-
+    val pdfPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            selectedPdfUri = uri
+            selectedUris = emptyList()
+            printPreview = null
+        }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -83,11 +97,28 @@ fun PaperPrintApp(initialUris: List<Uri> = emptyList()) {
                         onClick = {
                             coroutineScope.launch {
                                 isProcessing = true
-                                printPreview = prepareImagesForPrinting(context, selectedUris)
+                                val rawSingleBitmaps = prepareImagesForPrinting(context, selectedUris)
+                                val finalImposedBitmaps = imposeBitmapsSideBySide(rawSingleBitmaps)
+                                printPreview = finalImposedBitmaps
                                 isProcessing = false
-
-                                // 打印文档
-                                printDocument(context, printPreview ?: emptyList())
+                                printDocument(context, finalImposedBitmaps)
+                            }
+                        },
+                        containerColor = MaterialTheme.colorScheme.primary
+                    ) {
+                        Image(painter = painterResource(R.drawable.ic_print), "打印")
+                    }
+                }
+                if (selectedPdfUri != null && !isProcessing) {
+                    FloatingActionButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                isProcessing = true
+                                val rawSingleBitmaps = preparePdfForPrinting(context, selectedPdfUri!!)
+                                val finalImposedBitmaps = imposeBitmapsSideBySide(rawSingleBitmaps)
+                                printPreview = finalImposedBitmaps
+                                isProcessing = false
+                                printDocument(context, finalImposedBitmaps)
                             }
                         },
                         containerColor = MaterialTheme.colorScheme.primary
@@ -98,10 +129,7 @@ fun PaperPrintApp(initialUris: List<Uri> = emptyList()) {
             }
         }
     ) { padding ->
-        Box(modifier = Modifier
-            .padding(padding)
-            .fillMaxSize()
-        ) {
+        Box(modifier = Modifier.padding(padding).fillMaxSize()) {
             when {
                 isProcessing -> {
                     LoadingIndicator()
@@ -115,7 +143,9 @@ fun PaperPrintApp(initialUris: List<Uri> = emptyList()) {
                 else -> {
                     EmptyState(onSelectImages = {
                         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    })
+                    }){
+                        pdfPicker.launch("application/pdf")
+                    }
                 }
             }
         }

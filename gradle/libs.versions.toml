@@ -1,30 +1,32 @@
 [versions]
-agp = "8.12.0"
-material = "1.8.2"
-componentsResources = "1.8.2"
-foundation = "1.8.2"
-kotlin = "2.2.0"
-coreKtx = "1.15.0"
+agp = "9.2.1"
+material = "1.11.1"
+componentsResources = "1.11.1"
+foundation = "1.11.1"
+kotlin = "2.4.10"
+coreKtx = "1.18.0"
 junit = "4.13.2"
-junitVersion = "1.2.1"
+junitVersion = "1.3.0"
 espressoCore = "3.6.1"
-lifecycleRuntimeKtx = "2.9.1"
-lifecycleViewmodelAndroid = "2.9.1"
-activityCompose = "1.10.1"
-activityKtx = "1.10.1"
+lifecycleRuntimeKtx = "2.11.0"
+lifecycleViewmodelAndroid = "2.11.0"
+activityCompose = "1.13.0"
+activityKtx = "1.13.0"
 composeBom = "2024.10.00"
 navigationCompose = "2.8.9"
 navigationComposeVersion = "2.8.9"
-material3AdaptiveNavigationSuiteAndroid = "1.3.2"
+material3AdaptiveNavigationSuiteAndroid = "1.4.0"
 material3WindowSizeClassAndroid = "1.3.1"
 adaptiveNavigationAndroid = "1.1.0"
 huaweiML = "3.7.0.302"
 huaweiAgc = "1.9.1.301"
-composeMultiplatform = "1.8.2"
-composeHotReload = "1.0.0-beta04"
+composeMultiplatform = "1.11.1"
+composeHotReload = "1.1.1"
 
 
 [libraries]
+androidx-compose-material-icons-core = { module = "androidx.compose.material:material-icons-core" }
+androidx-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "componentsResources" }
 components-ui-tooling-preview = { module = "org.jetbrains.compose.components:components-ui-tooling-preview", version.ref = "componentsResources" }

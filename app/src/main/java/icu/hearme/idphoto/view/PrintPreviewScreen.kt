@@ -1,4 +1,4 @@
-package icu.hearme.paperprinthelper.view
+package icu.hearme.idphoto.view
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -31,11 +31,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun PrintPreviewScreen(previewImages: List<Bitmap>) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Text(
             "打印预览 (${previewImages.size}页)",
             fontSize = 20.sp,
@@ -60,17 +56,10 @@ fun PrintPreviewScreen(previewImages: List<Bitmap>) {
         ) {
             items(previewImages) { page ->
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp)),
+                    modifier = Modifier.fillMaxWidth().border(1.dp, Color.LightGray, RoundedCornerShape(8.dp)),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xFFF0F0F0))
-                            .height(280.dp)
-                    ) {
+                    Box(modifier = Modifier.fillMaxWidth().background(Color(0xFFF0F0F0)).height(280.dp)) {
                         Image(
                             bitmap = page.asImageBitmap(),
                             contentDescription = "Print page preview",

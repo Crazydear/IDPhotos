@@ -18,29 +18,38 @@ import androidx.navigation.compose.rememberNavController
 import icu.hearme.idphoto.fram.NavHosts
 import icu.hearme.idphoto.model.IDViewModel
 import icu.hearme.idphoto.page.PaperPrintApp
+import icu.hearme.idphoto.page.PdfBookletPrintApp
 import icu.hearme.idphoto.ui.theme.证件照Theme
 
-class MainActivity: ComponentActivity() {
+class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            val intentAction = intent?.action
+            val mimeType = intent?.type
+
             when {
-                intent?.action == Intent.ACTION_SEND -> {
-                    if (intent.type?.startsWith("image/") == true) {
-                        val uri = handleSendImage(intent)
-                        uri?.let {
-                            PaperPrintApp(listOf(uri))
-                        }
+                (intentAction == Intent.ACTION_VIEW || intentAction == Intent.ACTION_SEND) && mimeType == "application/pdf" -> {
+                    val targetPdfUri = extractUriFromIntent(intent)
+                    if (targetPdfUri != null) {
+                        PdfBookletPrintApp(pdfUri = targetPdfUri)
+                    } else {
+                        MySootheApp()
                     }
                 }
-                intent?.action == Intent.ACTION_SEND_MULTIPLE && intent.type?.startsWith("image/") == true -> {
-                    val uris = handleSendMultipleImages(intent)
-                    uris?.let {
-                        PaperPrintApp(it)
-                    }
+
+                intentAction == Intent.ACTION_SEND && mimeType?.startsWith("image/") == true -> {
+                    val uri = extractUriFromIntent(intent)
+                    uri?.let { PaperPrintApp(listOf(it)) } ?: MySootheApp()
                 }
+
+                intentAction == Intent.ACTION_SEND_MULTIPLE && mimeType?.startsWith("image/") == true -> {
+                    val uris = extractMultipleUrisFromIntent(intent)
+                    uris?.let { PaperPrintApp(it) } ?: MySootheApp()
+                }
+
                 else -> {
                     MySootheApp()
                 }
@@ -48,7 +57,11 @@ class MainActivity: ComponentActivity() {
         }
     }
 
-    private fun handleSendImage(intent: Intent): Uri? {
+    private fun extractUriFromIntent(intent: Intent?): Uri? {
+        if (intent == null) return null
+        if (intent.action == Intent.ACTION_VIEW) {
+            return intent.data
+        }
         return when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
                 intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
@@ -57,7 +70,8 @@ class MainActivity: ComponentActivity() {
         }
     }
 
-    private fun handleSendMultipleImages(intent: Intent): List<Uri>? {
+    private fun extractMultipleUrisFromIntent(intent: Intent?): List<Uri>? {
+        if (intent == null) return null
         return when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
                 intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
@@ -67,7 +81,6 @@ class MainActivity: ComponentActivity() {
                     ?: emptyList()
             }
         }
-
     }
 }
 
@@ -78,7 +91,7 @@ fun MySootheApp(){
 
     证件照Theme {
         Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-            NavHosts(viewModel,modifier = Modifier.padding(innerPadding), navController)
+            NavHosts(viewModel, modifier = Modifier.padding(innerPadding), navController)
         }
     }
 }

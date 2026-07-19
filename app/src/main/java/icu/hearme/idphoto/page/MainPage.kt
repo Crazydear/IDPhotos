@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -52,7 +53,9 @@ import icu.hearme.idphoto.view.Copyright
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun MainPage(viewModel: IDViewModel = viewModel(), modifier: Modifier, navigate: (String) -> Unit) {
@@ -83,7 +86,6 @@ fun MainPage(viewModel: IDViewModel = viewModel(), modifier: Modifier, navigate:
                         }
                     } catch (e: IOException) {
                         e.printStackTrace()
-                        null
                     }
                 }
             }
@@ -94,7 +96,7 @@ fun MainPage(viewModel: IDViewModel = viewModel(), modifier: Modifier, navigate:
         bitmapTemp?.let {
             showProgress = true
         }
-        delay(500)
+        delay(500.milliseconds)
         bitmapTemp?.let {
             viewModel.setReginBitmap(it)
             if (!it.isRecycled) {
@@ -113,12 +115,34 @@ fun MainPage(viewModel: IDViewModel = viewModel(), modifier: Modifier, navigate:
         showProgress = true
     }
 
+    val pdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            showProgress = true
+            try {
+                val cacheFile = File(context.cacheDir, "booklet_preview.pdf")
+                context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                    cacheFile.outputStream().use { outputStream ->
+                        inputStream.copyTo(outputStream)
+                    }
+                }
+                showProgress = false
+                val encodedPath = Uri.encode(cacheFile.absolutePath)
+                navigate("booklet/$encodedPath")
+            } catch (e: Exception) {
+                e.printStackTrace()
+                showProgress = false
+                Toast.makeText(context, "读取PDF文件失败", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     // 相机启动器
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
         if (success) {
-            // 直接从MediaStore读取最新照片
             bitmapTemp = getLatestPhoto(context)
             showProgress = true
         }
@@ -148,87 +172,98 @@ fun MainPage(viewModel: IDViewModel = viewModel(), modifier: Modifier, navigate:
             modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(15.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            OutlinedCard(
-                modifier = Modifier.fillMaxWidth(0.5f).background(Color.White)
-                    .clickable(onClick = {
-                        lauchType = 2
-                        permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
-                    }),
-                colors = CardColors(Color.Transparent, Color.Black, Color.Black, Color.Black)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().background(Color.Transparent),
-                    horizontalAlignment = Alignment.CenterHorizontally
+            Text("证件照", modifier = Modifier.fillMaxWidth())
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                OutlinedCard(
+                    modifier = Modifier.weight(1f).background(Color.White)
+                        .clickable(onClick = {
+                            lauchType = 2
+                            permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+                        }),
+                    colors = CardColors(Color.Transparent, Color.Black, Color.Black, Color.Black)
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_camera),
-                        contentDescription = null,
-                        Modifier.size(60.dp)
-                    )
-                    Text(
-                        "一键拍照制作",
-                        style = TextStyle.Default.copy(
-                            fontSize = 25.sp,
-                            fontWeight = FontWeight.Bold
+                    Column(
+                        modifier = Modifier.fillMaxWidth().background(Color.Transparent),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_camera),
+                            contentDescription = null,
+                            Modifier.size(60.dp)
                         )
-                    )
+                        Text(
+                            "一键拍照制作",
+                            style = TextStyle.Default.copy(fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        )
+                    }
+                }
+
+                OutlinedCard(
+                    modifier = Modifier.weight(1f).background(Color.White)
+                        .clickable(onClick = {
+                            lauchType = 1
+                            requestPermissions { reslut -> permissionLauncher.launch(reslut) }
+                        }),
+                    colors = CardColors(Color.White, Color.Black, Color.Black, Color.Black)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_pic),
+                            contentDescription = null,
+                            Modifier.size(60.dp)
+                        )
+                        Text(
+                            "本地照片制作",
+                            style = TextStyle.Default.copy(fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        )
+                    }
                 }
             }
 
-            OutlinedCard(
-                modifier = Modifier.fillMaxWidth(0.5f).background(Color.White)
-                    .clickable(onClick = {
-                        lauchType = 1
-                        requestPermissions { reslut -> permissionLauncher.launch(reslut) }
-                    }),
-                colors = CardColors(Color.White, Color.Black, Color.Black, Color.Black)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
+            Text("文档排版及打印", modifier = Modifier.fillMaxWidth())
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                OutlinedCard(
+                    modifier = Modifier.weight(1f).background(Color.White).clickable(onClick = { navigate("paperprint") }),
+                    colors = CardColors(Color.White, Color.Black, Color.Black, Color.Black)
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_pic),
-                        contentDescription = null,
-                        Modifier.size(60.dp)
-                    )
-                    Text(
-                        "本地照片制作",
-                        style = TextStyle.Default.copy(
-                            fontSize = 25.sp,
-                            fontWeight = FontWeight.Bold
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_test_paper),
+                            contentDescription = null,
+                            Modifier.size(60.dp)
                         )
-                    )
+                        Text(
+                            "试卷打印",
+                            style = TextStyle.Default.copy(fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        )
+                    }
                 }
-            }
 
-            OutlinedCard(
-                modifier = Modifier.fillMaxWidth(0.5f).background(Color.White)
-                    .clickable(onClick = { navigate("paperprint") }),
-                colors = CardColors(Color.White, Color.Black, Color.Black, Color.Black)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                OutlinedCard(
+                    modifier = Modifier.weight(1f).background(Color.White)
+                        .clickable(onClick = {
+                            pdfLauncher.launch("application/pdf")
+                        }),
+                    colors = CardColors(Color.White, Color.Black, Color.Black, Color.Black)
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_test_paper),
-                        contentDescription = null,
-                        Modifier.size(60.dp)
-                    )
-                    Text(
-                        "试卷打印",
-                        style = TextStyle.Default.copy(
-                            fontSize = 25.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Image(painter = painterResource(R.drawable.ic_booklet), contentDescription = null, Modifier.size(60.dp))
+                        Text("小册子排版", style = TextStyle.Default.copy(fontSize = 25.sp, fontWeight = FontWeight.Bold))
+                    }
                 }
             }
         }
         Copyright(
-            modifier = Modifier
-                .offset(y = with(LocalDensity.current) { (-20).dp })
+            modifier = Modifier.offset(y = with(LocalDensity.current) { (-20).dp })
                 .align(Alignment.BottomCenter)
         )
         if (showProgress) {

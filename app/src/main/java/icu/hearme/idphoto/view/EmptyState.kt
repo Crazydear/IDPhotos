@@ -20,11 +20,9 @@ import androidx.compose.ui.unit.sp
 
 // 试卷打印助手
 @Composable
-fun EmptyState(onSelectImages: () -> Unit) {
+fun EmptyState(onSelectImages: () -> Unit, onSelectPdf: () -> Unit) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
+        modifier = Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -49,11 +47,18 @@ fun EmptyState(onSelectImages: () -> Unit) {
 
         Button(
             onClick = onSelectImages,
-            modifier = Modifier
-                .height(50.dp)
-                .width(200.dp)
+            modifier = Modifier.height(50.dp).width(200.dp)
         ) {
             Text("选择图片", fontSize = 18.sp)
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Button(
+            onClick = onSelectPdf,
+            modifier = Modifier.height(50.dp).width(200.dp)
+        ) {
+            Text("选择文档", fontSize = 18.sp)
         }
     }
 }

@@ -1,19 +1,18 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace 'icu.hearme.idphoto'
-    compileSdk 36
+    compileSdk 37
 
     defaultConfig {
         applicationId "icu.hearme.idphoto"
         minSdk 26
-        targetSdk 36
-        versionCode 4
-        versionName "1.1.2"
+        targetSdk 37
+        versionCode 5
+        versionName "1.1.3"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -41,21 +40,11 @@ android {
         }
     }
 
-    android.applicationVariants.all { variant ->
-        variant.outputs.all {
-            if (outputFileName.endsWith('release.apk')) {
-                outputFileName = "IDPhoto-v${defaultConfig.versionName}.apk"
-            }
-        }
-    }
-
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
     }
-    kotlinOptions {
-        jvmTarget = '11'
-    }
+
     buildFeatures {
         compose true
     }
@@ -72,7 +61,7 @@ dependencies {
     implementation libs.androidx.material3
     implementation libs.androidx.material3.adaptive.navigation.suite.android
     implementation libs.androidx.navigation.compose
-
+    implementation libs.androidx.compose.material.icons.core
     implementation libs.huawei.ml.vision.segmentation
     implementation libs.huawei.ml.vision.body.model
 
@@ -83,4 +72,33 @@ dependencies {
     androidTestImplementation libs.androidx.ui.test.junit4
     debugImplementation libs.androidx.ui.tooling
     debugImplementation libs.androidx.ui.test.manifest
+}
+
+tasks.register("copyAndRenameReleaseApk") {
+    dependsOn("packageRelease")
+    doLast {
+        def apkDir = layout.buildDirectory.dir("outputs/apk/release").get().asFile
+        def distDir = layout.buildDirectory.dir("outputs/dist").get().asFile
+
+        if (apkDir.exists()) {
+            apkDir.eachFile { srcFile ->
+                if (srcFile.name.endsWith(".apk")) {
+                    copy {
+                        from srcFile
+                        into distDir
+                        rename { String fileName ->
+                            return "IDPhoto-v${android.defaultConfig.versionName}.apk"
+                        }
+                    }
+                    println "✅ 已成功将打包文件复制并重命名至: ${distDir}/IDPhoto-v${android.defaultConfig.versionName}.apk"
+                }
+            }
+        }
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name == "assembleRelease") {
+        task.finalizedBy("copyAndRenameReleaseApk")
+    }
 }
