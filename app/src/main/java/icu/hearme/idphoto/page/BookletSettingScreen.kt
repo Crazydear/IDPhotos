@@ -49,13 +49,20 @@ import icu.hearme.idphoto.enums.BookletPrintMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BookletSettingScreen(totalPageCount: Int, pdfBitmaps: List<Bitmap>, engine: BookletEngine, onBack: () -> Unit, onStartPrint: (IntRange, BookletPrintMode) -> Unit) {
+fun BookletSettingScreen(
+    totalPageCount: Int, pdfBitmaps: List<Bitmap>, engine: BookletEngine, onBack: () -> Unit,
+    onStartPrint: (IntRange, BookletPrintMode, Boolean, Float) -> Unit,
+    onShare: (IntRange, BookletPrintMode, Boolean, Float) -> Unit
+) {
     var startInput by remember { mutableStateOf("1") }
     var endInput by remember { mutableStateOf(totalPageCount.toString()) }
+    var gutterSizeInput by remember { mutableStateOf("0") }
     var printMode by remember { mutableStateOf(BookletPrintMode.ALL) }
+    var reFormat by remember { mutableStateOf(false) }
 
     val start = (startInput.toIntOrNull() ?: 1).coerceIn(1, totalPageCount)
     val end = (endInput.toIntOrNull() ?: totalPageCount).coerceIn(start, totalPageCount)
+    val gutterSize = (gutterSizeInput.toFloatOrNull() ?: 0f).coerceIn(0f,35f)
     val selectedList = (start - 1)..<end
     val virtualCount = selectedList.count()
     val remainder = virtualCount % 4
@@ -80,6 +87,7 @@ fun BookletSettingScreen(totalPageCount: Int, pdfBitmaps: List<Bitmap>, engine: 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(value = startInput, onValueChange = { startInput = it }, label = { Text("起始页") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
                 OutlinedTextField(value = endInput, onValueChange = { endInput = it }, label = { Text("结束页") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                OutlinedTextField(value = gutterSizeInput, onValueChange = { gutterSizeInput = it }, label = { Text("书沟大小(mm)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
             }
 
             Text("打印面:", style = MaterialTheme.typography.titleSmall)
@@ -87,6 +95,7 @@ fun BookletSettingScreen(totalPageCount: Int, pdfBitmaps: List<Bitmap>, engine: 
                 BookletPrintMode.entries.forEach { mode ->
                     FilterChip(selected = printMode == mode, onClick = { printMode = mode }, label = { Text(mode.label.take(2)) }, modifier = Modifier.weight(1f))
                 }
+                FilterChip(selected = reFormat, onClick = { reFormat = !reFormat }, label = { Text("二次拼版")})
             }
 
             Text("页面预览:", style = MaterialTheme.typography.titleSmall)
@@ -120,7 +129,17 @@ fun BookletSettingScreen(totalPageCount: Int, pdfBitmaps: List<Bitmap>, engine: 
                 }
             }
 
-            Button(onClick = { onStartPrint(start..end, printMode) }, modifier = Modifier.fillMaxWidth()) { Text("打印") }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Button(
+                    onClick = { onShare(start..end, printMode, reFormat, gutterSize) },
+                    modifier = Modifier.weight(1f)
+                ) { Text("分享") }
+
+                Button(
+                    onClick = { onStartPrint(start..end, printMode, reFormat, gutterSize) },
+                    modifier = Modifier.weight(1f)
+                ) { Text("打印") }
+            }
         }
     }
 }

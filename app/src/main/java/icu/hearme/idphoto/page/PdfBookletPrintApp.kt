@@ -1,6 +1,7 @@
 package icu.hearme.idphoto.page
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -22,12 +23,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
 import java.io.File
 import androidx.core.graphics.createBitmap
 import icu.hearme.idphoto.MainActivity
 import icu.hearme.idphoto.adapter.PdfPrintAdapter
 import icu.hearme.idphoto.engine.BookletEngine
 import icu.hearme.idphoto.enums.BookletPrintMode
+import icu.hearme.idphoto.utils.LengthUtil.mmToPixels
 
 sealed class Screen {
     object Preview: Screen()
@@ -104,9 +107,14 @@ fun PdfBookletPrintApp(pdfUri: Uri) {
                     pdfBitmaps = pdfBitmaps,
                     engine = bookletEngine,
                     onBack = { currentScreen = Screen.Preview },
-                    onStartPrint = { range, mode ->
+                    onStartPrint = { range, mode, refomat, gutterSize ->
                         cachedPdfFile?.let { file ->
-                            executePrintTask(context, bookletEngine, file, range, mode)
+                            executePrintTask(context, bookletEngine, file, range, mode, mmToPixels(gutterSize),refomat)
+                        }
+                    },
+                    onShare = { range, mode, refomat, gutterSize ->
+                        cachedPdfFile?.let { file ->
+                            executePrintTask(context, bookletEngine, file, range, mode, mmToPixels(gutterSize),refomat, true)
                         }
                     }
                 )
@@ -115,15 +123,29 @@ fun PdfBookletPrintApp(pdfUri: Uri) {
     }
 }
 
-private fun executePrintTask(context: Context, engine: BookletEngine, inputFile: File, range: IntRange, mode: BookletPrintMode) {
+private fun executePrintTask(
+    context: Context, engine: BookletEngine, inputFile: File, range: IntRange, mode: BookletPrintMode,
+    gutterSize: Float = 0f,
+    reformat: Boolean = false, isShare: Boolean = false
+) {
     val outputFile = File(context.cacheDir, "booklet_final_output.pdf")
     val convertedRange = (range.first - 1)..<range.last
 
     Thread {
         try {
-            engine.createBookletPdf(inputFile, outputFile, convertedRange, mode)
+            if (reformat){
+                engine.createA3CutAndStackPdf(inputFile, outputFile, convertedRange, mode)
+            } else {
+                engine.createBookletPdf(inputFile, outputFile, convertedRange, mode, gutterSize)
+            }
             if (context is MainActivity) {
-                context.runOnUiThread { engine.callSystemPrint(outputFile, mode) }
+                context.runOnUiThread {
+                    if (isShare) {
+                        sharePdfFile(context, outputFile)
+                    } else {
+                        engine.callSystemPrint(outputFile, mode)
+                    }
+                }
             }
         } catch (e: Exception) {
             if (context is MainActivity) {
@@ -137,4 +159,20 @@ private fun printOriginalPdf(context: Context, file: File) {
     val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
     val attributes = PrintAttributes.Builder().build()
     printManager.print("Original_Document_${file.name}", PdfPrintAdapter(file), attributes)
+}
+
+private fun sharePdfFile(context: Context, pdfFile: File) {
+    try {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", pdfFile)
+
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        context.startActivity(Intent.createChooser(intent, "分享小册子 PDF"))
+    } catch (e: Exception) {
+        Toast.makeText(context, "分享失败: ${e.message}", Toast.LENGTH_LONG).show()
+    }
 }
