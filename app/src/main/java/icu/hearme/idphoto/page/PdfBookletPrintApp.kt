@@ -107,14 +107,14 @@ fun PdfBookletPrintApp(pdfUri: Uri) {
                     pdfBitmaps = pdfBitmaps,
                     engine = bookletEngine,
                     onBack = { currentScreen = Screen.Preview },
-                    onStartPrint = { range, mode, refomat, gutterSize ->
+                    onStartPrint = { range, mode, refomat, gutterSize, sheetPer ->
                         cachedPdfFile?.let { file ->
-                            executePrintTask(context, bookletEngine, file, range, mode, mmToPixels(gutterSize),refomat)
+                            executePrintTask(context, bookletEngine, file, range, mode, mmToPixels(gutterSize), sheetPer, refomat)
                         }
                     },
-                    onShare = { range, mode, refomat, gutterSize ->
+                    onShare = { range, mode, refomat, gutterSize, sheetPer ->
                         cachedPdfFile?.let { file ->
-                            executePrintTask(context, bookletEngine, file, range, mode, mmToPixels(gutterSize),refomat, true)
+                            executePrintTask(context, bookletEngine, file, range, mode, mmToPixels(gutterSize),sheetPer, refomat, true)
                         }
                     }
                 )
@@ -125,7 +125,7 @@ fun PdfBookletPrintApp(pdfUri: Uri) {
 
 private fun executePrintTask(
     context: Context, engine: BookletEngine, inputFile: File, range: IntRange, mode: BookletPrintMode,
-    gutterSize: Float = 0f,
+    gutterSize: Float = 0f, sheetPer: Int,
     reformat: Boolean = false, isShare: Boolean = false
 ) {
     val outputFile = File(context.cacheDir, "booklet_final_output.pdf")
@@ -134,9 +134,9 @@ private fun executePrintTask(
     Thread {
         try {
             if (reformat){
-                engine.createA3CutAndStackPdf(inputFile, outputFile, convertedRange, mode)
+                engine.createA3CutAndStackPdf(inputFile, outputFile, convertedRange, mode, gutterSize, sheetPer)
             } else {
-                engine.createBookletPdf(inputFile, outputFile, convertedRange, mode, gutterSize)
+                engine.createBookletPdf(inputFile, outputFile, convertedRange, mode, gutterSize, sheetPer)
             }
             if (context is MainActivity) {
                 context.runOnUiThread {

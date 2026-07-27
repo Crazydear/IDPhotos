@@ -25,36 +25,44 @@ class BookletEngine(private val context: Context) {
         pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f, 10f), 0f)
     }
 
-    fun generatePreviewSheets(selectedPagesList: List<Int>, bookletPageCount: Int, printMode: BookletPrintMode): List<PreviewSheet> {
-        val sheets = bookletPageCount / 4
+    fun generatePreviewSheets(selectedPagesList: List<Int>, bookletPageCount: Int, printMode: BookletPrintMode, sheetsPerSignature: Int = 0): List<PreviewSheet> {
         val result = mutableListOf<PreviewSheet>()
-        for (i in 0 until sheets) {
-            val frontLeft = bookletPageCount - 1 - 2 * i
-            val frontRight = 2 * i
-            val backLeft = 2 * i + 1
-            val backRight = bookletPageCount - 2 - 2 * i
+        val pagesPerSignature = if (sheetsPerSignature > 0) sheetsPerSignature * 4 else bookletPageCount
 
-            fun getInfo(virtualIdx: Int): Pair<Int?, String> =
-                if (virtualIdx < selectedPagesList.size) {
-                    val actual = selectedPagesList[virtualIdx]
-                    actual to "第 ${actual + 1} 页"
-                } else null to "空白页"
+        var offset = 0
+        while (offset < bookletPageCount) {
+            val pagesInThisSig = min(pagesPerSignature, bookletPageCount - offset)
+            val sheetsInThisSig = pagesInThisSig / 4
 
-            if (printMode == BookletPrintMode.ALL || printMode == BookletPrintMode.FRONT_ONLY) {
-                val (lIdx, lLab) = getInfo(frontLeft)
-                val (rIdx, rLab) = getInfo(frontRight)
-                result.add(PreviewSheet(true, lIdx, rIdx, lLab, rLab))
+            for (i in 0 until sheetsInThisSig) {
+                val frontLeft = offset + pagesInThisSig - 1 - 2 * i
+                val frontRight = offset + 2 * i
+                val backLeft = offset + 2 * i + 1
+                val backRight = offset + pagesInThisSig - 2 - 2 * i
+
+                fun getInfo(virtualIdx: Int): Pair<Int?, String> =
+                    if (virtualIdx < selectedPagesList.size) {
+                        val actual = selectedPagesList[virtualIdx]
+                        actual to "第 ${actual + 1} 页"
+                    } else null to "空白页"
+
+                if (printMode == BookletPrintMode.ALL || printMode == BookletPrintMode.FRONT_ONLY) {
+                    val (lIdx, lLab) = getInfo(frontLeft)
+                    val (rIdx, rLab) = getInfo(frontRight)
+                    result.add(PreviewSheet(true, lIdx, rIdx, lLab, rLab))
+                }
+                if (printMode == BookletPrintMode.ALL || printMode == BookletPrintMode.BACK_ONLY) {
+                    val (lIdx, lLab) = getInfo(backLeft)
+                    val (rIdx, rLab) = getInfo(backRight)
+                    result.add(PreviewSheet(false, lIdx, rIdx, lLab, rLab))
+                }
             }
-            if (printMode == BookletPrintMode.ALL || printMode == BookletPrintMode.BACK_ONLY) {
-                val (lIdx, lLab) = getInfo(backLeft)
-                val (rIdx, rLab) = getInfo(backRight)
-                result.add(PreviewSheet(false, lIdx, rIdx, lLab, rLab))
-            }
+            offset += pagesInThisSig
         }
         return result
     }
 
-    fun createBookletPdf(inputFile: File, outputFile: File, pageRange: IntRange, printMode: BookletPrintMode, gutterSize: Float = 0f) {
+    fun createBookletPdf(inputFile: File, outputFile: File, pageRange: IntRange, printMode: BookletPrintMode, gutterSize: Float = 0f, sheetsPerSignature: Int = 0) {
         val inputDescriptor = ParcelFileDescriptor.open(inputFile, ParcelFileDescriptor.MODE_READ_ONLY)
         val renderer = PdfRenderer(inputDescriptor)
 
@@ -68,14 +76,28 @@ class BookletEngine(private val context: Context) {
 
         val remainder = virtualPageCount % 4
         val bookletPageCount = if (remainder == 0) virtualPageCount else virtualPageCount + (4 - remainder)
-        val sheets = bookletPageCount / 4
 
         val pageOrder = IntArray(bookletPageCount) { -1 }
-        for (i in 0 until sheets) {
-            if (bookletPageCount - 1 - 2 * i < virtualPageCount) pageOrder[4 * i] = bookletPageCount - 1 - 2 * i
-            if (2 * i < virtualPageCount) pageOrder[4 * i + 1] = 2 * i
-            if (2 * i + 1 < virtualPageCount) pageOrder[4 * i + 2] = 2 * i + 1
-            if (bookletPageCount - 2 - 2 * i < virtualPageCount) pageOrder[4 * i + 3] = bookletPageCount - 2 - 2 * i
+        // 分帖装订
+        val pagesPerSignature = if (sheetsPerSignature > 0) sheetsPerSignature * 4 else bookletPageCount
+
+        var offset = 0
+        while (offset < bookletPageCount) {
+            val pagesInThisSig = min(pagesPerSignature, bookletPageCount - offset)
+            val sheetsInThisSig = pagesInThisSig / 4
+
+            for (i in 0 until sheetsInThisSig) {
+                val frontLeft = offset + pagesInThisSig - 1 - 2 * i
+                val frontRight = offset + 2 * i
+                val backLeft = offset + 2 * i + 1
+                val backRight = offset + pagesInThisSig - 2 - 2 * i
+
+                if (frontLeft < virtualPageCount) pageOrder[offset + 4 * i] = frontLeft
+                if (frontRight < virtualPageCount) pageOrder[offset + 4 * i + 1] = frontRight
+                if (backLeft < virtualPageCount) pageOrder[offset + 4 * i + 2] = backLeft
+                if (backRight < virtualPageCount) pageOrder[offset + 4 * i + 3] = backRight
+            }
+            offset += pagesInThisSig
         }
 
         val destDoc = PdfDocument()
@@ -118,7 +140,7 @@ class BookletEngine(private val context: Context) {
         inputDescriptor.close()
     }
 
-    fun createA3CutAndStackPdf(inputFile: File, outputFile: File, pageRange: IntRange, printMode: BookletPrintMode, gutterSize: Float = 0f) {
+    fun createA3CutAndStackPdf(inputFile: File, outputFile: File, pageRange: IntRange, printMode: BookletPrintMode, gutterSize: Float = 0f, sheetsPerSignature: Int = 0) {
         val inputDescriptor = ParcelFileDescriptor.open(inputFile, ParcelFileDescriptor.MODE_READ_ONLY)
         val renderer = PdfRenderer(inputDescriptor)
 
@@ -135,11 +157,24 @@ class BookletEngine(private val context: Context) {
         val a4Sheets = bookletPageCount / 4
 
         val a4PageOrder = IntArray(bookletPageCount) { -1 }
-        for (i in 0 until a4Sheets) {
-            if (bookletPageCount - 1 - 2 * i < virtualPageCount) a4PageOrder[4 * i] = bookletPageCount - 1 - 2 * i
-            if (2 * i < virtualPageCount) a4PageOrder[4 * i + 1] = 2 * i
-            if (2 * i + 1 < virtualPageCount) a4PageOrder[4 * i + 2] = 2 * i + 1
-            if (bookletPageCount - 2 - 2 * i < virtualPageCount) a4PageOrder[4 * i + 3] = bookletPageCount - 2 - 2 * i
+        val pagesPerSignature = if (sheetsPerSignature > 0) sheetsPerSignature * 4 else bookletPageCount
+        var offset = 0
+        while (offset < bookletPageCount) {
+            val pagesInThisSig = min(pagesPerSignature, bookletPageCount - offset)
+            val sheetsInThisSig = pagesInThisSig / 4
+
+            for (i in 0 until sheetsInThisSig) {
+                val frontLeft = offset + pagesInThisSig - 1 - 2 * i
+                val frontRight = offset + 2 * i
+                val backLeft = offset + 2 * i + 1
+                val backRight = offset + pagesInThisSig - 2 - 2 * i
+
+                if (frontLeft < virtualPageCount) a4PageOrder[offset + 4 * i] = frontLeft
+                if (frontRight < virtualPageCount) a4PageOrder[offset + 4 * i + 1] = frontRight
+                if (backLeft < virtualPageCount) a4PageOrder[offset + 4 * i + 2] = backLeft
+                if (backRight < virtualPageCount) a4PageOrder[offset + 4 * i + 3] = backRight
+            }
+            offset += pagesInThisSig
         }
 
         val paddedA4Sheets = if (a4Sheets % 2 == 0) a4Sheets else a4Sheets + 1
@@ -222,20 +257,48 @@ class BookletEngine(private val context: Context) {
     }
 
     fun callSystemPrint(pdfFile: File, printMode: BookletPrintMode) {
+        val isLandscape = checkIsLandscape(pdfFile)
+
+        val mediaSize = if (isLandscape) {
+            PrintAttributes.MediaSize.ISO_A4.asLandscape()
+        } else {
+            PrintAttributes.MediaSize.ISO_A4.asPortrait()
+        }
+        val duplexMode = if (printMode == BookletPrintMode.ALL) {
+            if (isLandscape) {
+                PrintAttributes.DUPLEX_MODE_SHORT_EDGE
+            } else {
+                PrintAttributes.DUPLEX_MODE_LONG_EDGE
+            }
+        } else {
+            PrintAttributes.DUPLEX_MODE_NONE
+        }
         val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
         val attributes = PrintAttributes.Builder()
-            .setMediaSize(PrintAttributes.MediaSize.ISO_A4.asLandscape()) // 强制横向
-            .setDuplexMode(if (printMode == BookletPrintMode.ALL) PrintAttributes.DUPLEX_MODE_SHORT_EDGE else PrintAttributes.DUPLEX_MODE_NONE)
+            .setMediaSize(mediaSize)
+            .setDuplexMode(duplexMode)
             .build()
         printManager.print("${context.packageName}.Booklet", PdfPrintAdapter(pdfFile), attributes)
     }
 
-    fun callSystemPrintForA3(pdfFile: File, printMode: BookletPrintMode) {
-        val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
-        val attributes = PrintAttributes.Builder()
-            .setMediaSize(PrintAttributes.MediaSize.ISO_A3)
-            .setDuplexMode(if (printMode == BookletPrintMode.ALL) PrintAttributes.DUPLEX_MODE_LONG_EDGE else PrintAttributes.DUPLEX_MODE_NONE)
-            .build()
-        printManager.print("${context.packageName}.A3_Booklet", PdfPrintAdapter(pdfFile), attributes)
+    private fun checkIsLandscape(pdfFile: File): Boolean {
+        return try {
+            ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+                PdfRenderer(descriptor).use { renderer ->
+                    if (renderer.pageCount > 0) {
+                        val page = renderer.openPage(0)
+                        val width = page.width
+                        val height = page.height
+                        page.close()
+                        width > height
+                    } else {
+                        true
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            true
+        }
     }
 }
