@@ -80,9 +80,7 @@ fun PhotoPreviewPage(viewModel: IDViewModel = viewModel()) {
     val picType by viewModel.picSizeType.collectAsState()
     val screenshotState = rememberScreenshotState()
     val coroutineScope = rememberCoroutineScope()
-    val pagerState = rememberPagerState(
-        pageCount = { 2 }
-    )
+    val pagerState = rememberPagerState(pageCount = { 2 })
     val titles = stringArrayResource(R.array.pre_title)
     var showExButton by remember { mutableStateOf<Boolean>(false) }
     val defaultPic = ImageBitmap.imageResource(R.drawable.defaultpic)

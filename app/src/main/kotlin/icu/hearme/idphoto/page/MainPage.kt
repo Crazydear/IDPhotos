@@ -247,9 +247,7 @@ fun MainPage(viewModel: IDViewModel = viewModel(), modifier: Modifier, navigate:
 
                 OutlinedCard(
                     modifier = Modifier.weight(1f).background(Color.White)
-                        .clickable(onClick = {
-                            pdfLauncher.launch("application/pdf")
-                        }),
+                        .clickable(onClick = { pdfLauncher.launch("application/pdf") }),
                     colors = CardColors(Color.White, Color.Black, Color.Black, Color.Black)
                 ) {
                     Column(
@@ -268,8 +266,7 @@ fun MainPage(viewModel: IDViewModel = viewModel(), modifier: Modifier, navigate:
         )
         if (showProgress) {
             CircularProgressIndicator(
-                modifier = Modifier
-                    .size(30.dp)
+                modifier = Modifier.size(30.dp)
                     .offset(y = with(LocalDensity.current) { (-40).dp })
                     .align(Alignment.BottomCenter)
             )

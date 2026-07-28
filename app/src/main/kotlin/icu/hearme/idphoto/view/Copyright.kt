@@ -26,7 +26,7 @@ fun Copyright(modifier: Modifier) {
             annotation = "https://github.com/Crazydear/IDPhotos"
         )
         withStyle(style = SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline)) {
-            append("Github@CrazyDear")
+            append("Github@Crazydear")
         }
         pop()
         append(" 版权所有")

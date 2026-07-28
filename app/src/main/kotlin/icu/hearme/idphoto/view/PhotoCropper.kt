@@ -120,9 +120,7 @@ fun PhotoCropper(
 
         ScreenshotBox(
             modifier = Modifier
-                .offset {
-                    IntOffset(cropRect.left.roundToInt(), cropRect.top.roundToInt())
-                }
+                .offset { IntOffset(cropRect.left.roundToInt(), cropRect.top.roundToInt()) }
                 .size(
                     width = with(LocalDensity.current) { cropRect.width.toDp() },
                     height = with(LocalDensity.current) { cropRect.height.toDp() }

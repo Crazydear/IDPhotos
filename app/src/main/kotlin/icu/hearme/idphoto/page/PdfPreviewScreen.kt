@@ -56,12 +56,10 @@ fun PdfPreviewScreen(pdfBitmaps: List<Bitmap>, onConfirmNext: () -> Unit, onDire
                     Text("直接打印")
                 }
 
-
                 Button(onClick = onConfirmNext, modifier = Modifier.weight(1f)) {
                     Text("小册子排版")
                 }
             }
-            //Button(onClick = onConfirmNext, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text("小册子排版") }
         }
     }
 }

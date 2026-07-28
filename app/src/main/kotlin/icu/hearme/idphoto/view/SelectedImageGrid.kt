@@ -33,11 +33,7 @@ import icu.hearme.idphoto.utils.loadBitmap
 @Composable
 fun SelectedImageGrid(uris: List<Uri>) {
     val context = LocalContext.current
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Text(
             "已选择 ${uris.size} 张图片",
             fontSize = 18.sp,
@@ -56,9 +52,7 @@ fun SelectedImageGrid(uris: List<Uri>) {
         ) {
             items(uris) { uri ->
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
+                    modifier = Modifier.fillMaxWidth().height(180.dp)
                         .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),
                     shape = RoundedCornerShape(8.dp)
                 ) {

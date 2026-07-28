@@ -59,13 +59,9 @@ fun PhotoBackgroundChanger(viewModel: IDViewModel = viewModel(), navigate: (Stri
 
     val painter by produceState(initialValue = defalt, bitmap, regBitmap) {
         if (regBitmap){
-            regionBitmap?.let {
-                value = BitmapPainter(it)
-            }
+            regionBitmap?.let { value = BitmapPainter(it) }
         } else {
-            bitmap?.let {
-                value = BitmapPainter(it)
-            }
+            bitmap?.let { value = BitmapPainter(it) }
         }
     }
     val imageResult: ImageResult = screenshotState.imageState.value
@@ -79,14 +75,11 @@ fun PhotoBackgroundChanger(viewModel: IDViewModel = viewModel(), navigate: (Stri
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier
-            .fillMaxWidth()
-            .weight(1f), contentAlignment = Alignment.Center){
+        Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center){
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawRect(bgColor)
             }
-            SubcomposeLayout{
-                    constraints ->
+            SubcomposeLayout{ constraints ->
                 // 先测量Image
                 val imagePlaceable = subcompose("image") {
                     Image(

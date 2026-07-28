@@ -107,14 +107,14 @@ fun PdfBookletPrintApp(pdfUri: Uri) {
                     pdfBitmaps = pdfBitmaps,
                     engine = bookletEngine,
                     onBack = { currentScreen = Screen.Preview },
-                    onStartPrint = { range, mode, refomat, gutterSize, sheetPer ->
+                    onStartPrint = { range, mode, refomat, gutterSize, sheetPer, isRightBinding ->
                         cachedPdfFile?.let { file ->
-                            executePrintTask(context, bookletEngine, file, range, mode, mmToPixels(gutterSize), sheetPer, refomat)
+                            executePrintTask(context, bookletEngine, file, range, mode, mmToPixels(gutterSize), sheetPer, isRightBinding, refomat)
                         }
                     },
-                    onShare = { range, mode, refomat, gutterSize, sheetPer ->
+                    onShare = { range, mode, refomat, gutterSize, sheetPer, isRightBinding ->
                         cachedPdfFile?.let { file ->
-                            executePrintTask(context, bookletEngine, file, range, mode, mmToPixels(gutterSize),sheetPer, refomat, true)
+                            executePrintTask(context, bookletEngine, file, range, mode, mmToPixels(gutterSize),sheetPer, isRightBinding, refomat, true)
                         }
                     }
                 )
@@ -125,7 +125,7 @@ fun PdfBookletPrintApp(pdfUri: Uri) {
 
 private fun executePrintTask(
     context: Context, engine: BookletEngine, inputFile: File, range: IntRange, mode: BookletPrintMode,
-    gutterSize: Float = 0f, sheetPer: Int,
+    gutterSize: Float = 0f, sheetPer: Int, isRightBinding: Boolean = false,
     reformat: Boolean = false, isShare: Boolean = false
 ) {
     val outputFile = File(context.cacheDir, "booklet_final_output.pdf")
@@ -134,9 +134,9 @@ private fun executePrintTask(
     Thread {
         try {
             if (reformat){
-                engine.createA3CutAndStackPdf(inputFile, outputFile, convertedRange, mode, gutterSize, sheetPer)
+                engine.createA3CutAndStackPdf(inputFile, outputFile, convertedRange, mode, gutterSize, sheetPer, isRightBinding)
             } else {
-                engine.createBookletPdf(inputFile, outputFile, convertedRange, mode, gutterSize, sheetPer)
+                engine.createBookletPdf(inputFile, outputFile, convertedRange, mode, gutterSize, sheetPer, isRightBinding)
             }
             if (context is MainActivity) {
                 context.runOnUiThread {

@@ -35,7 +35,6 @@ import icu.hearme.idphoto.R
 import icu.hearme.idphoto.enums.PicSizeType
 import icu.hearme.idphoto.model.IDViewModel
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppBarSelectionActions(selectedItems: Int, viewModel: IDViewModel = viewModel()) {
@@ -88,5 +87,4 @@ fun AppBarSelectionActions(selectedItems: Int, viewModel: IDViewModel = viewMode
             }
         }
     )
-
 }

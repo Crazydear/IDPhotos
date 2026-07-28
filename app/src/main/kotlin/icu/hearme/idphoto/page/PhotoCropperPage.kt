@@ -60,9 +60,8 @@ fun PhotoCropperPage(viewModel: IDViewModel = viewModel(), navigate: (String) ->
                 }
             )
 
-            Row(modifier = Modifier
-                .fillMaxWidth(0.8f)
-                .offset(0.dp, 10.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(0.8f).offset(0.dp, 10.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 titles.forEachIndexed { index, _picType ->

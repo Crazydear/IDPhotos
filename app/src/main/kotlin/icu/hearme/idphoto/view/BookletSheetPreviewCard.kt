@@ -38,8 +38,7 @@ fun BookletSheetPreviewCard(
     rightLabel: String
 ) {
     Card(
-        modifier = Modifier
-            .width(300.dp) // 模拟 A4 横向比例的卡片
+        modifier = Modifier.width(300.dp) // 模拟 A4 横向比例的卡片
             .fillMaxHeight()
             .padding(vertical = 4.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)

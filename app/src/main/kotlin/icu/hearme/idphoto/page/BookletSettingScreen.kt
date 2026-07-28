@@ -51,14 +51,15 @@ import icu.hearme.idphoto.enums.BookletPrintMode
 @Composable
 fun BookletSettingScreen(
     totalPageCount: Int, pdfBitmaps: List<Bitmap>, engine: BookletEngine, onBack: () -> Unit,
-    onStartPrint: (IntRange, BookletPrintMode, Boolean, Float, Int) -> Unit,
-    onShare: (IntRange, BookletPrintMode, Boolean, Float, Int) -> Unit
+    onStartPrint: (IntRange, BookletPrintMode, Boolean, Float, Int, Boolean) -> Unit,
+    onShare: (IntRange, BookletPrintMode, Boolean, Float, Int, Boolean) -> Unit
 ) {
     var startInput by remember { mutableStateOf("1") }
     var endInput by remember { mutableStateOf(totalPageCount.toString()) }
     var gutterSizeInput by remember { mutableStateOf("0") }
     var printMode by remember { mutableStateOf(BookletPrintMode.ALL) }
     var reFormat by remember { mutableStateOf(false) }
+    var isRightBinding by remember { mutableStateOf(false) }
     var sheetsPerInput by remember { mutableStateOf("0") }
     val start = (startInput.toIntOrNull() ?: 1).coerceIn(1, totalPageCount)
     val end = (endInput.toIntOrNull() ?: totalPageCount).coerceIn(start, totalPageCount)
@@ -69,8 +70,8 @@ fun BookletSettingScreen(
     val remainder = virtualCount % 4
     val bookletPageCount = if (remainder == 0) virtualCount else virtualCount + (4 - remainder)
 
-    val previewSheets = remember(start, end, printMode, sheetPer) {
-        engine.generatePreviewSheets(selectedList.toList(), bookletPageCount, printMode, sheetPer)
+    val previewSheets = remember(start, end, printMode, sheetPer, isRightBinding) {
+        engine.generatePreviewSheets(selectedList.toList(), bookletPageCount, printMode, sheetPer, isRightBinding)
     }
 
     Scaffold(
@@ -99,6 +100,7 @@ fun BookletSettingScreen(
                     FilterChip(selected = printMode == mode, onClick = { printMode = mode }, label = { Text(mode.label.take(2)) }, modifier = Modifier.weight(1f))
                 }
                 FilterChip(selected = reFormat, onClick = { reFormat = !reFormat }, label = { Text("二次拼版")})
+                FilterChip(selected = isRightBinding, onClick = { isRightBinding = !isRightBinding }, label = { Text("右侧装订")})
             }
 
             Text("页面预览:", style = MaterialTheme.typography.titleSmall)
@@ -134,12 +136,12 @@ fun BookletSettingScreen(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Button(
-                    onClick = { onShare(start..end, printMode, reFormat, gutterSize, sheetPer) },
+                    onClick = { onShare(start..end, printMode, reFormat, gutterSize, sheetPer, isRightBinding) },
                     modifier = Modifier.weight(1f)
                 ) { Text("分享") }
 
                 Button(
-                    onClick = { onStartPrint(start..end, printMode, reFormat, gutterSize, sheetPer) },
+                    onClick = { onStartPrint(start..end, printMode, reFormat, gutterSize, sheetPer, isRightBinding) },
                     modifier = Modifier.weight(1f)
                 ) { Text("打印") }
             }

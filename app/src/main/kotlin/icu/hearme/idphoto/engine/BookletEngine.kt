@@ -25,7 +25,10 @@ class BookletEngine(private val context: Context) {
         pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f, 10f), 0f)
     }
 
-    fun generatePreviewSheets(selectedPagesList: List<Int>, bookletPageCount: Int, printMode: BookletPrintMode, sheetsPerSignature: Int = 0): List<PreviewSheet> {
+    fun generatePreviewSheets(
+        selectedPagesList: List<Int>, bookletPageCount: Int, printMode: BookletPrintMode,
+        sheetsPerSignature: Int = 0, isRightBinding: Boolean = false
+    ): List<PreviewSheet> {
         val result = mutableListOf<PreviewSheet>()
         val pagesPerSignature = if (sheetsPerSignature > 0) sheetsPerSignature * 4 else bookletPageCount
 
@@ -35,10 +38,15 @@ class BookletEngine(private val context: Context) {
             val sheetsInThisSig = pagesInThisSig / 4
 
             for (i in 0 until sheetsInThisSig) {
-                val frontLeft = offset + pagesInThisSig - 1 - 2 * i
-                val frontRight = offset + 2 * i
-                val backLeft = offset + 2 * i + 1
-                val backRight = offset + pagesInThisSig - 2 - 2 * i
+                val ltrFrontLeft = offset + pagesInThisSig - 1 - 2 * i
+                val ltrFrontRight = offset + 2 * i
+                val ltrBackLeft = offset + 2 * i + 1
+                val ltrBackRight = offset + pagesInThisSig - 2 - 2 * i
+
+                val frontLeft = if (isRightBinding) ltrFrontRight else ltrFrontLeft
+                val frontRight = if (isRightBinding) ltrFrontLeft else ltrFrontRight
+                val backLeft = if (isRightBinding) ltrBackRight else ltrBackLeft
+                val backRight = if (isRightBinding) ltrBackLeft else ltrBackRight
 
                 fun getInfo(virtualIdx: Int): Pair<Int?, String> =
                     if (virtualIdx < selectedPagesList.size) {
@@ -62,7 +70,10 @@ class BookletEngine(private val context: Context) {
         return result
     }
 
-    fun createBookletPdf(inputFile: File, outputFile: File, pageRange: IntRange, printMode: BookletPrintMode, gutterSize: Float = 0f, sheetsPerSignature: Int = 0) {
+    fun createBookletPdf(
+        inputFile: File, outputFile: File, pageRange: IntRange, printMode: BookletPrintMode,
+        gutterSize: Float = 0f, sheetsPerSignature: Int = 0, isRightBinding: Boolean = false
+    ) {
         val inputDescriptor = ParcelFileDescriptor.open(inputFile, ParcelFileDescriptor.MODE_READ_ONLY)
         val renderer = PdfRenderer(inputDescriptor)
 
@@ -87,10 +98,15 @@ class BookletEngine(private val context: Context) {
             val sheetsInThisSig = pagesInThisSig / 4
 
             for (i in 0 until sheetsInThisSig) {
-                val frontLeft = offset + pagesInThisSig - 1 - 2 * i
-                val frontRight = offset + 2 * i
-                val backLeft = offset + 2 * i + 1
-                val backRight = offset + pagesInThisSig - 2 - 2 * i
+                val ltrFrontLeft = offset + pagesInThisSig - 1 - 2 * i
+                val ltrFrontRight = offset + 2 * i
+                val ltrBackLeft = offset + 2 * i + 1
+                val ltrBackRight = offset + pagesInThisSig - 2 - 2 * i
+
+                val frontLeft = if (isRightBinding) ltrFrontRight else ltrFrontLeft
+                val frontRight = if (isRightBinding) ltrFrontLeft else ltrFrontRight
+                val backLeft = if (isRightBinding) ltrBackRight else ltrBackLeft
+                val backRight = if (isRightBinding) ltrBackLeft else ltrBackRight
 
                 if (frontLeft < virtualPageCount) pageOrder[offset + 4 * i] = frontLeft
                 if (frontRight < virtualPageCount) pageOrder[offset + 4 * i + 1] = frontRight
@@ -140,7 +156,10 @@ class BookletEngine(private val context: Context) {
         inputDescriptor.close()
     }
 
-    fun createA3CutAndStackPdf(inputFile: File, outputFile: File, pageRange: IntRange, printMode: BookletPrintMode, gutterSize: Float = 0f, sheetsPerSignature: Int = 0) {
+    fun createA3CutAndStackPdf(
+        inputFile: File, outputFile: File, pageRange: IntRange, printMode: BookletPrintMode,
+        gutterSize: Float = 0f, sheetsPerSignature: Int = 0, isRightBinding: Boolean = false
+    ) {
         val inputDescriptor = ParcelFileDescriptor.open(inputFile, ParcelFileDescriptor.MODE_READ_ONLY)
         val renderer = PdfRenderer(inputDescriptor)
 
@@ -164,10 +183,15 @@ class BookletEngine(private val context: Context) {
             val sheetsInThisSig = pagesInThisSig / 4
 
             for (i in 0 until sheetsInThisSig) {
-                val frontLeft = offset + pagesInThisSig - 1 - 2 * i
-                val frontRight = offset + 2 * i
-                val backLeft = offset + 2 * i + 1
-                val backRight = offset + pagesInThisSig - 2 - 2 * i
+                val ltrFrontLeft = offset + pagesInThisSig - 1 - 2 * i
+                val ltrFrontRight = offset + 2 * i
+                val ltrBackLeft = offset + 2 * i + 1
+                val ltrBackRight = offset + pagesInThisSig - 2 - 2 * i
+
+                val frontLeft = if (isRightBinding) ltrFrontRight else ltrFrontLeft
+                val frontRight = if (isRightBinding) ltrFrontLeft else ltrFrontRight
+                val backLeft = if (isRightBinding) ltrBackRight else ltrBackLeft
+                val backRight = if (isRightBinding) ltrBackLeft else ltrBackRight
 
                 if (frontLeft < virtualPageCount) a4PageOrder[offset + 4 * i] = frontLeft
                 if (frontRight < virtualPageCount) a4PageOrder[offset + 4 * i + 1] = frontRight
